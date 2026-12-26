@@ -33,22 +33,6 @@ export const CATEGORY_FILTERS: readonly CategoryFilter[] = [
 
 export const PROJECTS: readonly ProjectItem[] = [
   {
-    id: 'condo-an-residences',
-    title: 'Condo AN Residences',
-    category: 'konut',
-    categoryLabel: 'Konut projesi',
-    metric: '4 kat · 10 daire',
-    summary: 'Alıcı binayı telefonunda döndürür, katları açar ve beğendiği daireyi seçer.',
-    points: [
-      'Müsait ve rezerve daireler maket üzerinde renkli görünür',
-      'Günün her saatinde güneşin nereye geldiği izlenir',
-      'PDF katalog tek dokunuşla iner',
-    ],
-    gallery: ['condo-maket', 'condo-aksam', 'condo-gunduz', 'condo-salon'],
-    coverAlt: 'Condo AN maketi: katlar ayrılmış, daireler yeşil ve kırmızı renkli',
-    demos: [{ label: 'Projeyi gez', url: 'https://batuhanerbenn03.github.io/ErbenStudio/' }],
-  },
-  {
     id: 'hilal-koyu-butik-otel',
     title: 'Hilal Koyu Butik Otel',
     category: 'otel',
@@ -66,6 +50,22 @@ export const PROJECTS: readonly ProjectItem[] = [
       { label: 'Misafir gibi gez', url: './demos/hilal-koyu/' },
       { label: 'Otel ekranını aç', url: './demos/hilal-koyu/#otel' },
     ],
+  },
+  {
+    id: 'condo-an-residences',
+    title: 'Condo AN Residences',
+    category: 'konut',
+    categoryLabel: 'Konut projesi',
+    metric: '4 kat · 10 daire',
+    summary: 'Alıcı binayı telefonunda döndürür, katları açar ve beğendiği daireyi seçer.',
+    points: [
+      'Müsait ve rezerve daireler maket üzerinde renkli görünür',
+      'Günün her saatinde güneşin nereye geldiği izlenir',
+      'PDF katalog tek dokunuşla iner',
+    ],
+    gallery: ['condo-maket', 'condo-aksam', 'condo-gunduz', 'condo-salon'],
+    coverAlt: 'Condo AN maketi: katlar ayrılmış, daireler yeşil ve kırmızı renkli',
+    demos: [{ label: 'Projeyi gez', url: 'https://batuhanerbenn03.github.io/ErbenStudio/' }],
   },
   {
     id: 'eve-donus-uc-villa',

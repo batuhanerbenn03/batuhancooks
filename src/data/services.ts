@@ -12,7 +12,7 @@ export interface ServicePackage {
   readonly id: string;
   readonly title: string;
   readonly delivery: string;
-  /** Başlangıç fiyatı, TL. 2026 Aralık piyasa taramasına göre. */
+  /** Başlangıç fiyatı, TL. */
   readonly price: string;
   readonly summary: string;
   readonly features: readonly string[];
@@ -46,7 +46,7 @@ export const SERVICES: readonly ServicePackage[] = [
     id: 'satis-vitrini',
     title: '3D Satış Vitrini',
     delivery: '4–7 gün',
-    price: '60.000 ₺',
+    price: '20.000 ₺',
     summary: 'İnşaat projeleri ve oteller için. Müşteri binayı, daireyi veya odayı telefonunda gezer.',
     features: [
       'Çiziminizden veya modelinizden gezilebilir 3D maket',
@@ -59,7 +59,7 @@ export const SERVICES: readonly ServicePackage[] = [
     id: 'tanitim-sayfasi',
     title: 'Tanıtım Sayfası',
     delivery: '48–72 saat',
-    price: '15.000 ₺',
+    price: '5.000 ₺',
     summary: 'Firmanızı veya tek bir projeyi anlatan, telefonda hızlı açılan tek sayfalık site.',
     features: [
       'Fotoğraf ve metinlerinizle düzenlenmiş tasarım',
@@ -71,7 +71,7 @@ export const SERVICES: readonly ServicePackage[] = [
     id: 'ozel-proje',
     title: 'Özel Proje',
     delivery: '1–3 hafta',
-    price: '120.000 ₺',
+    price: '40.000 ₺',
     summary: 'Lansman, fuar veya ürün tanıtımı için size özel hazırlanan 3D anlatım.',
     features: [
       'Kaydırdıkça ilerleyen proje hikâyesi',
@@ -88,13 +88,28 @@ export const PROCESS_STEPS: readonly ProcessStep[] = [
   { title: 'Yayınlarız', description: 'Telefon ve bilgisayarda denenir, bağlantısı ve QR kodu size teslim edilir.' },
 ];
 
+export interface Skill {
+  readonly title: string;
+  readonly text: string;
+  readonly projectId: string;
+  readonly demo: number;
+}
+
+export const SKILLS: readonly Skill[] = [
+  { title: '3D maket', text: 'Döndürülür, katları açılır, dairesi seçilir.', projectId: 'condo-an-residences', demo: 0 },
+  { title: '360° oda gezintisi', text: 'Üç villada 60 ayrı noktadan bakılır.', projectId: 'eve-donus-uc-villa', demo: 0 },
+  { title: 'Otel rezervasyon ekranı', text: 'Misafir odasını seçer, istek bırakır.', projectId: 'hilal-koyu-butik-otel', demo: 0 },
+  { title: 'Otel ekip ekranı', text: 'Resepsiyon, kat hizmetleri, mutfak, teknik.', projectId: 'hilal-koyu-butik-otel', demo: 1 },
+  { title: 'Kaydırmalı proje hikâyesi', text: 'Az önce izlediğiniz gibi 25 hazır anlatım.', projectId: 'hikaye-deposu', demo: 0 },
+];
+
 export const BUSINESS_TYPES: readonly string[] = ['Konut projesi', 'Otel', 'Villa', 'Diğer'];
 
 export const BUDGET_OPTIONS: readonly string[] = [
-  '15.000 – 30.000 ₺',
-  '30.000 – 60.000 ₺',
-  '60.000 – 120.000 ₺',
-  '120.000 ₺+',
+  '5.000 – 20.000 ₺',
+  '20.000 – 40.000 ₺',
+  '40.000 – 80.000 ₺',
+  '80.000 ₺ üzeri',
 ];
 
 export const TIMELINE_OPTIONS: readonly string[] = [

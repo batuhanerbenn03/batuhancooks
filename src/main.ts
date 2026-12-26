@@ -13,6 +13,7 @@ import {
   PROCESS_STEPS,
   PROFILE,
   SERVICES,
+  SKILLS,
   TIMELINE_OPTIONS,
   buildBriefMessage,
   buildMailtoUrl,
@@ -124,6 +125,7 @@ appEl.innerHTML = `
       <span>${PROFILE.brand}</span>
     </a>
     <nav class="nav-links" aria-label="Ana menü">
+      <a class="nav-link" href="#ben">Ben kimim</a>
       <a class="nav-link" href="#isler">Örnekler</a>
       <a class="nav-link" href="#hizmetler">Paketler</a>
       <a class="nav-link" href="#surec">Nasıl çalışır</a>
@@ -136,28 +138,73 @@ appEl.innerHTML = `
   </header>
 
   <main id="top">
-    <section class="hero" aria-label="Giriş">
-      <picture class="hero-photo">
-        <source media="(max-width: 768px)" srcset="${media('kapak_dik')}" />
-        <img src="${media('kapak')}" width="1920" height="1200" alt="Condo AN örnek konut projesi, akşam ışığında dış cephe" fetchpriority="high" />
-      </picture>
-      <div class="container hero-inner">
-        <p class="hero-eyebrow">İnşaat firmaları ve butik oteller için</p>
-        <h1 class="hero-title">Projeniz bitmeden müşteriniz içinde gezsin.</h1>
-        <p class="hero-subtitle">
-          Çiziminizden 3D maket ve 360° oda gezintisi hazırlıyorum. Müşteriniz telefonunda açar, gezer ve size WhatsApp'tan yazar.
-        </p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-primary" data-open-project="condo-an-residences" data-demo="0">
-            <span class="icon">${ICONS.play}</span>
-            <span>Örnek projeyi gez</span>
-          </button>
-          <a class="btn btn-secondary" href="${helloUrl}" target="_blank" rel="noopener noreferrer">
+    <section class="acilis" id="acilis" aria-label="Giriş">
+      <div class="acilis-sahne">
+        <canvas aria-hidden="true"></canvas>
+        <div class="telefon" aria-hidden="true">
+          <span class="telefon-ad">Projenizin adı</span>
+          <span class="telefon-alt"><i>Kat seç</i><i>360° gez</i><b>Bilgi al</b></span>
+        </div>
+        <div class="acilis-yazi" data-a="-1" data-z=".11">
+          <h1>Binanızı yapılmadan gezdiriyorum.</h1>
+          <p>Ben Batuhan. İnşaat firmaları ve butik oteller için 3D tanıtımlar hazırlıyorum.</p>
+        </div>
+        <div class="acilis-yazi acilis-alt" data-a=".13" data-z=".25">
+          <h2>Bana çiziminizi gönderirsiniz.</h2>
+          <p>Kat planı yeter. Elinizde 3D model varsa daha hızlı başlarız.</p>
+        </div>
+        <div class="acilis-yazi" data-a=".31" data-z=".48">
+          <h2>Kat kat ayağa kalkar.</h2>
+          <p>Ölçüler çizimden gelir: balkonu, cephesi, her dairenin yeri.</p>
+        </div>
+        <div class="acilis-yazi" data-a=".54" data-z=".77">
+          <h2>Temel atılmadan manzarası hazır.</h2>
+          <p>Güneşi, denizi ve sokağıyla.</p>
+        </div>
+        <div class="acilis-yazi acilis-son" data-a=".87" data-z="2">
+          <h2>Sonra müşterinizin cebine girer.</h2>
+          <p>Bağlantıya dokunur, binayı gezer, size WhatsApp'tan yazar.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#isler">Örnekleri gez</a>
+            <a class="btn btn-secondary" href="${helloUrl}" target="_blank" rel="noopener noreferrer">
+              <span class="icon">${ICONS.whatsapp}</span>
+              <span>WhatsApp'tan yaz</span>
+            </a>
+          </div>
+        </div>
+        <a class="acilis-atla" href="#isler">Hikâyeyi atla</a>
+      </div>
+    </section>
+
+    <section class="section" id="ben" aria-labelledby="ben-title">
+      <div class="container ben-grid">
+        <div>
+          <h2 class="section-title" id="ben-title">Merhaba, ben Batuhan Erben.</h2>
+          <p class="ben-metin">
+            Dokuz Eylül Üniversitesi'nde Şehir ve Bölge Planlama okuyorum, son sınıftayım. Kat planını, kesiti ve imar çizimini bildiğim için projenizi bana baştan anlatmanız gerekmez.
+          </p>
+          <p class="ben-metin">
+            Modeli, görselleri ve siteyi kendim yapıyorum. Arada ajans yok: sorunuzu da değişiklik isteğinizi de doğrudan bana yazarsınız.
+          </p>
+          <a class="btn btn-primary" href="${helloUrl}" target="_blank" rel="noopener noreferrer">
             <span class="icon">${ICONS.whatsapp}</span>
-            <span>WhatsApp'tan yaz</span>
+            <span>Bana yazın</span>
           </a>
         </div>
-        <p class="hero-signature">${PROFILE.fullName} · ${PROFILE.location} · Uygulama indirmek gerekmez</p>
+        <div>
+          <h3 class="ben-alt">Neler yapıyorum? Dokunun, açılsın.</h3>
+          <ul class="ben-liste">
+            ${SKILLS.map(
+              (s) => `
+              <li>
+                <button type="button" data-open-project="${s.projectId}" data-demo="${s.demo}">
+                  <span><strong>${escapeHtml(s.title)}</strong><small>${escapeHtml(s.text)}</small></span>
+                  <span class="icon">${ICONS.chevronRight}</span>
+                </button>
+              </li>`,
+            ).join('')}
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -457,17 +504,14 @@ byId('brief').addEventListener('click', (ev) => {
       c.classList.toggle('is-active', active);
       c.setAttribute('aria-pressed', String(active));
     });
-  updateBriefLinks();
-});
+  updateBriefLinks();});
 
 byId<HTMLInputElement>('brief-name').addEventListener('input', (ev) => {
   brief.name = (ev.target as HTMLInputElement).value;
-  updateBriefLinks();
-});
+  updateBriefLinks();});
 byId<HTMLTextAreaElement>('brief-notes').addEventListener('input', (ev) => {
   brief.notes = (ev.target as HTMLTextAreaElement).value;
-  updateBriefLinks();
-});
+  updateBriefLinks();});
 
 byId('btn-copy-site').addEventListener('click', () => {
   navigator.clipboard?.writeText(PROFILE.siteUrl).then(
@@ -477,3 +521,8 @@ byId('btn-copy-site').addEventListener('click', () => {
 });
 
 updateBriefLinks();
+
+const acilisEl = byId('acilis');
+const sabitAcilis = (): void => acilisEl.classList.add('sabit');
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) sabitAcilis();
+else import('./hikaye/acilis.js').then((m) => m.baslat(acilisEl)).catch(sabitAcilis);
