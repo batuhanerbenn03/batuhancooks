@@ -48,6 +48,25 @@ export const ICONS = {
   flame: wrap(
     '<path d="M12 22c4 0 7-2.9 7-7 0-3.1-1.8-5.7-4-7.8-.4 2-1.6 3.1-2.6 3.5.3-3.2-1.1-6.2-3.4-8.2-.2 3-1.9 5.5-3.4 7.7C4.6 11.7 5 13.5 5 15c0 4.1 3 7 7 7Z"/><path d="M12 22a3.2 3.2 0 0 0 3.2-3.2c0-1.6-.9-2.8-2.2-3.8-.5 1.3-1.4 2-2.2 2.2-.8.2-2 1.1-2 2.5A2.5 2.5 0 0 0 12 22Z"/>'
   ),
+  maximize: wrap(
+    '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>'
+  ),
+  minimize: wrap(
+    '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>'
+  ),
+  music: wrap(
+    '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'
+  ),
+  volumeOn: wrap(
+    '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+  ),
+  volumeOff: wrap(
+    '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>'
+  ),
+  skipForward: wrap(
+    '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>'
+  ),
+  chevronDown: wrap('<path d="m6 9 6 6 6-6"/>'),
 } as const;
 
 export type IconName = keyof typeof ICONS;
