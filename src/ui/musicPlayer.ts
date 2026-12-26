@@ -13,187 +13,158 @@ export interface AudioState {
 
 export const TRACKS: readonly AudioTrack[] = [
   {
-    id: 'hazy',
-    title: 'Hazy After Hours',
+    id: 'driving-ambition',
+    title: 'Driving Ambition',
     artist: 'Mixkit (Telifsiz)',
-    src: './audio/hazy-after-hours.mp3',
+    src: './audio/driving-ambition.mp3',
   },
   {
-    id: 'vastness',
-    title: 'Vastness',
+    id: 'valley-sunset',
+    title: 'Valley Sunset',
     artist: 'Mixkit (Telifsiz)',
-    src: './audio/vastness.mp3',
+    src: './audio/valley-sunset.mp3',
   },
-] as const;
+];
 
 type StateListener = (state: AudioState) => void;
 
-const DEFAULT_VOLUME = 0.35;
-const FADE_IN_MS = 600;
-const FADE_OUT_MS = 250;
-const RAMP_STEP_MS = 20;
-
 export class AmbientAudioPlayer {
   private readonly audio: HTMLAudioElement;
-  private readonly listeners: Set<StateListener> = new Set();
+  private readonly listeners = new Set<StateListener>();
   private trackIndex = 0;
   private isPlaying = false;
-  private targetVolume = DEFAULT_VOLUME;
-  private rampTimer: number | null = null;
-  private disposed = false;
+  private targetVolume = 0.26;
+  private fadeTimer: number | null = null;
 
-  constructor(initialIndex = 0) {
-    this.trackIndex = ((initialIndex % TRACKS.length) + TRACKS.length) % TRACKS.length;
-    this.audio = new Audio();
+  constructor() {
+    this.audio = new Audio(TRACKS[0].src);
     this.audio.loop = true;
     this.audio.preload = 'metadata';
     this.audio.volume = 0;
-    this.audio.src = this.getCurrentTrack().src;
-  }
-
-  private getCurrentTrack(): AudioTrack {
-    return TRACKS[this.trackIndex] ?? TRACKS[0];
-  }
-
-  private clearRamp(): void {
-    if (this.rampTimer !== null) {
-      window.clearInterval(this.rampTimer);
-      this.rampTimer = null;
-    }
-  }
-
-  private rampVolume(from: number, to: number, durationMs: number, onComplete?: () => void): void {
-    this.clearRamp();
-    const startTime = performance.now();
-    this.audio.volume = Math.min(1, Math.max(0, from));
-
-    this.rampTimer = window.setInterval(() => {
-      if (this.disposed) {
-        this.clearRamp();
-        return;
-      }
-
-      const elapsed = performance.now() - startTime;
-      const t = Math.min(1, elapsed / Math.max(1, durationMs));
-      const next = from + (to - from) * t;
-      this.audio.volume = Math.min(1, Math.max(0, next));
-
-      if (t >= 1) {
-        this.clearRamp();
-        onComplete?.();
-      }
-    }, RAMP_STEP_MS);
-  }
-
-  private emit(): void {
-    const snapshot = this.getState();
-    for (const listener of this.listeners) {
-      listener(snapshot);
-    }
-  }
-
-  private async playCurrent(): Promise<boolean> {
-    if (this.disposed) {
-      return false;
-    }
-
-    this.clearRamp();
-    this.audio.volume = 0;
-
-    try {
-      await this.audio.play();
-      if (this.disposed) {
-        this.audio.pause();
-        return false;
-      }
-      this.isPlaying = true;
-      this.emit();
-      this.rampVolume(0, this.targetVolume, FADE_IN_MS);
-      return true;
-    } catch {
-      this.isPlaying = false;
-      this.audio.volume = 0;
-      this.emit();
-      return false;
-    }
-  }
-
-  public async toggle(): Promise<boolean> {
-    if (this.disposed) {
-      return false;
-    }
-
-    if (this.isPlaying) {
-      this.isPlaying = false;
-      this.emit();
-      const startVol = this.audio.volume;
-      this.rampVolume(startVol, 0, FADE_OUT_MS, () => {
-        if (!this.isPlaying) {
-          this.audio.pause();
-        }
-      });
-      return false;
-    }
-
-    return this.playCurrent();
-  }
-
-  public async nextTrack(): Promise<void> {
-    if (this.disposed) {
-      return;
-    }
-
-    const wasPlaying = this.isPlaying;
-    this.clearRamp();
-    this.audio.pause();
-
-    this.trackIndex = (this.trackIndex + 1) % TRACKS.length;
-    this.audio.src = this.getCurrentTrack().src;
-    this.audio.load();
-
-    if (wasPlaying) {
-      await this.playCurrent();
-      return;
-    }
-
-    this.audio.volume = 0;
-    this.emit();
-  }
-
-  public setVolume(v: number): void {
-    const clamped = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : DEFAULT_VOLUME;
-    this.targetVolume = clamped;
-    if (this.isPlaying && this.rampTimer === null && !this.disposed) {
-      this.audio.volume = clamped;
-    }
   }
 
   public getState(): AudioState {
     return {
       isPlaying: this.isPlaying,
       trackIndex: this.trackIndex,
-      track: this.getCurrentTrack(),
+      track: TRACKS[this.trackIndex],
     };
   }
 
-  public onStateChange(cb: (state: AudioState) => void): () => void {
+  public onStateChange(cb: StateListener): () => void {
     this.listeners.add(cb);
+    cb(this.getState());
     return () => {
       this.listeners.delete(cb);
     };
   }
 
+  public setVolume(v: number): void {
+    this.targetVolume = Math.max(0, Math.min(1, v));
+    if (this.isPlaying) {
+      this.stopFade();
+      this.audio.volume = this.targetVolume;
+    }
+  }
+
+  public async toggle(): Promise<boolean> {
+    if (this.isPlaying) {
+      this.pause();
+      return false;
+    }
+    return this.play();
+  }
+
+  public async nextTrack(): Promise<void> {
+    const wasPlaying = this.isPlaying;
+    this.stopFade();
+    this.trackIndex = (this.trackIndex + 1) % TRACKS.length;
+    this.audio.src = TRACKS[this.trackIndex].src;
+    this.audio.currentTime = 0;
+
+    if (wasPlaying) {
+      this.audio.volume = 0;
+      try {
+        await this.audio.play();
+        this.isPlaying = true;
+        this.fadeTo(this.targetVolume, 800);
+      } catch {
+        this.isPlaying = false;
+      }
+    }
+    this.emit();
+  }
+
   public dispose(): void {
-    if (this.disposed) {
+    this.stopFade();
+    this.audio.pause();
+    this.audio.src = '';
+    this.listeners.clear();
+  }
+
+  private async play(): Promise<boolean> {
+    this.stopFade();
+    this.audio.volume = 0;
+    try {
+      await this.audio.play();
+      this.isPlaying = true;
+      this.fadeTo(this.targetVolume, 800);
+      this.emit();
+      return true;
+    } catch {
+      this.isPlaying = false;
+      this.emit();
+      return false;
+    }
+  }
+
+  private pause(): void {
+    this.stopFade();
+    const startVol = this.audio.volume;
+    if (startVol <= 0.01) {
+      this.audio.pause();
+      this.isPlaying = false;
+      this.emit();
       return;
     }
-
-    this.disposed = true;
-    this.clearRamp();
     this.isPlaying = false;
-    this.audio.pause();
-    this.audio.removeAttribute('src');
-    this.audio.load();
-    this.listeners.clear();
+    this.emit();
+    this.fadeTo(0, 300, () => {
+      if (!this.isPlaying) {
+        this.audio.pause();
+      }
+    });
+  }
+
+  private stopFade(): void {
+    if (this.fadeTimer !== null) {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
+  private fadeTo(target: number, durationMs: number, onComplete?: () => void): void {
+    this.stopFade();
+    const startVol = this.audio.volume;
+    const stepMs = 25;
+    const steps = Math.max(1, Math.round(durationMs / stepMs));
+    let currentStep = 0;
+
+    this.fadeTimer = window.setInterval(() => {
+      currentStep += 1;
+      const ratio = Math.min(1, currentStep / steps);
+      const nextVol = startVol + (target - startVol) * ratio;
+      this.audio.volume = Math.max(0, Math.min(1, nextVol));
+
+      if (ratio >= 1) {
+        this.stopFade();
+        if (onComplete) onComplete();
+      }
+    }, stepMs);
+  }
+
+  private emit(): void {
+    const snapshot = this.getState();
+    this.listeners.forEach((cb) => cb(snapshot));
   }
 }

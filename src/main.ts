@@ -1,6 +1,6 @@
 import './styles/main.css';
-import { BrickVillaStage } from './core/brickScrollytelling';
-import { initCursorSpotlight, initDepthDeck, type DepthDeckController } from './core/depthDeck';
+import { CINEMA_STAGES, CinemaScrollStage } from './core/cinemaScroll';
+import { initCursorSpotlight } from './core/depthDeck';
 import {
   CATEGORY_FILTERS,
   PROJECTS,
@@ -28,54 +28,76 @@ interface BriefState {
   notes: string;
 }
 
-interface StoryStageMeta {
+interface ChapterCopy {
   readonly index: number;
-  readonly label: string;
+  readonly shortLabel: string;
   readonly kicker: string;
   readonly title: string;
   readonly text: string;
+  readonly plate: string;
+  readonly plateAlt: string;
   readonly progress: number;
 }
 
-const STORY_STAGES: readonly StoryStageMeta[] = [
+const CHAPTER_COPY: readonly ChapterCopy[] = [
   {
     index: 0,
-    label: '01 Tuğla',
+    shortLabel: 'Tuğla',
     kicker: '01 / İLK TUĞLA',
-    title: 'Her büyük yapı tek bir fikirle başlar.',
-    text: 'Bir fikri ham malzemeden çalışan 3D ve web deneyimine dönüştürmek için aşağı kaydır.',
-    progress: 0.02,
+    title: 'Fikirleri kodla pişiriyorum.',
+    text: 'Tek bir tuğladan yaşayan bir mimariye — ve sıfır kasmalı interaktif web deneyimlerine.',
+    plate: './story/plate-01.webp',
+    plateAlt: 'Koyu stüdyo ışığında süzülen tek bir terracotta tuğla',
+    progress: 0.0,
   },
   {
     index: 1,
-    label: '02 Duvarlar',
+    shortLabel: 'Duvar',
     kicker: '02 / YIĞMA DUVARLAR',
-    title: 'Tuğla yağmuru, kusursuz geometri.',
-    text: 'Yüzlerce modüler parça sahnede birleşir; mimari hacim satır satır yükselir.',
-    progress: 0.27,
+    title: 'Geometri satır satır yükselir.',
+    text: 'Her büyük dijital ürün gibi her gerçek yapı da doğru temel ve temiz bir ritimle başlar.',
+    plate: './story/plate-02.webp',
+    plateAlt: 'Sabah ışığında yükselen terracotta tuğla duvarlar',
+    progress: 0.21,
   },
   {
     index: 2,
-    label: '03 Taşıyıcı',
+    shortLabel: 'Beton',
     kicker: '03 / TAŞIYICI SİSTEM',
-    title: 'Brüt beton plaklar ve konsol strüktür.',
-    text: 'İkinci kat konsolu, çelik kolonlar ve ince doğrama profilleri tek ritimde oturur.',
-    progress: 0.49,
+    title: 'Konsol beton ve net mühendislik.',
+    text: 'Görünen estetiğin arkasında hafif, sağlam ve yıllarca sorunsuz çalışan temiz bir mimari durur.',
+    plate: './story/plate-03.webp',
+    plateAlt: 'Brüt beton konsol plaklar ve çelik kolonlar',
+    progress: 0.39,
   },
   {
     index: 3,
-    label: '04 Cephe',
+    shortLabel: 'Cephe',
     kicker: '04 / CEPHE & CAM',
-    title: 'Yansımalı cam, sıcak tuğla vurgusu.',
-    text: 'Beyaz sıva cephe panelleri ve boydan boya cam giydirme ile modern kimlik belirginleşir.',
-    progress: 0.70,
+    title: 'Işığı içeri alan modern kabuk.',
+    text: 'Yansımalı cam yüzeyler, mat beyaz sıva ve sıcak tuğla vurgusuyla karakter netleşir.',
+    plate: './story/plate-04.webp',
+    plateAlt: 'Beyaz sıva ve boydan boya cam giydirme cepheli villa',
+    progress: 0.56,
   },
   {
     index: 4,
-    label: '05 Teslim',
-    kicker: '05 / ALACAKARANLIK',
+    shortLabel: 'Yaşam',
+    kicker: '05 / YAŞAM & PEYZAJ',
+    title: 'Mekân, çevreyle anlam kazanır.',
+    text: 'Zeytin ağaçları, taş avlu ve sakin yansıma havuzuyla proje gerçek yaşam hissine ulaşır.',
+    plate: './story/plate-05.webp',
+    plateAlt: 'Gün ışığında peyzaj ve yansıma havuzuyla tamamlanmış villa',
+    progress: 0.74,
+  },
+  {
+    index: 5,
+    shortLabel: 'Teslim',
+    kicker: '06 / ALACAKARANLIK',
     title: 'Işıklar yanar, proje yayında.',
-    text: 'Peyzaj, taş avlu ve sıcak iç mekân aydınlatmasıyla ziyaretçiyi etkileyen final sahne.',
+    text: 'Şimdi gerçek projelerimi incele ve kendi fikrini birlikte hayata geçirelim.',
+    plate: './story/plate-06.webp',
+    plateAlt: 'Alacakaranlıkta iç ışıkları yanan lüks villa',
     progress: 0.96,
   },
 ];
@@ -95,7 +117,6 @@ let currentProject: ProjectItem | null = null;
 let activeGalleryIdx = 0;
 let isIframeMounted = false;
 let isFullscreenFallback = false;
-let depthDeck: DepthDeckController | null = null;
 let toastTimer: number | undefined;
 
 const appEl = document.getElementById('app');
@@ -180,7 +201,7 @@ function renderProjects(category: ProjectCategory): string {
                   <img
                     src="${escapeHtml(cover)}"
                     alt="${escapeHtml(project.coverAlt)}"
-                    loading="${idx === 0 ? 'eager' : 'lazy'}"
+                    loading="lazy"
                     decoding="async"
                   />
                 </div>
@@ -250,7 +271,7 @@ appEl.innerHTML = `
           <span class="eq-bar"></span>
           <span class="eq-bar"></span>
         </div>
-        <span class="audio-track-name" id="audio-track-name">Hazy After Hours</span>
+        <span class="audio-track-name" id="audio-track-name">Driving Ambition</span>
         <button
           type="button"
           class="audio-pill-btn"
@@ -273,139 +294,155 @@ appEl.innerHTML = `
   </header>
 
   <main id="top">
-    <section class="story-wrapper" id="story-wrapper" aria-label="3D Tuğladan Villaya Scrollytelling">
-      <div class="story-sticky">
-        <canvas id="brick-canvas" aria-label="İnteraktif 3D tuğladan villaya dönüşüm sahnesi"></canvas>
-        <div class="story-vignette" aria-hidden="true"></div>
-
-        <!-- Stage 0: Left-aligned identity card opposite the floating terracotta brick -->
-        <div class="story-hero-overlay" id="story-hero-overlay">
-          <div class="hero-eyebrow">
-            <span class="icon">${ICONS.sparkles}</span>
-            <span>${PROFILE.fullName} · ${PROFILE.location}</span>
-          </div>
-          <h1 class="hero-title" style="font-size:clamp(2.45rem,5.2vw,4.6rem);margin:0.85rem 0 0.75rem;">
-            Fikirleri kodla<br />pişiriyorum.
-          </h1>
-          <p class="hero-subtitle" style="max-width:440px;margin:0 0 1.1rem;">
-            Tek bir tuğladan yaşayan bir mimariye — ve sıfır kasmalı interaktif 3D web deneyimlerine.
-          </p>
-          <div class="story-contact-pills">
-            <a class="story-contact-pill" href="https://wa.me/${PROFILE.whatsappNumber}" target="_blank" rel="noopener noreferrer">
-              ${ICONS.whatsapp}
-              <span>${PROFILE.phoneDisplay}</span>
-            </a>
-            <a class="story-contact-pill" href="mailto:${PROFILE.email}">
-              ${ICONS.mail}
-              <span>${PROFILE.email}</span>
-            </a>
-            <a class="story-contact-pill" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">
-              ${ICONS.github}
-              <span>batuhanerbenn03</span>
-            </a>
-          </div>
-          <div class="hero-actions" style="justify-content:flex-start;margin-top:1.35rem;">
-            <a href="#isler" class="btn btn-primary btn-sm">
-              <span>Projeleri İncele</span>
-              <span class="icon">${ICONS.arrowUpRight}</span>
-            </a>
-            <a href="#qr-card" class="btn btn-secondary btn-sm">
-              <span class="icon">${ICONS.qr}</span>
-              <span>QR Kartvizit</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Stages 1–3: Floating Apple glass captions -->
-        ${STORY_STAGES.slice(1, 4)
-          .map(
-            (st) => `
-          <div class="story-caption glass-card" data-story-caption="${st.index}">
-            <div class="section-kicker section-kicker--warm" style="margin-bottom:0.45rem;">
-              ${ICONS.layers}
-              <span>${escapeHtml(st.kicker)}</span>
-            </div>
-            <h2 style="font-size:1.35rem;line-height:1.18;letter-spacing:-0.025em;margin-bottom:0.45rem;">
-              ${escapeHtml(st.title)}
-            </h2>
-            <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.5;">
-              ${escapeHtml(st.text)}
-            </p>
-          </div>
-        `,
-          )
-          .join('')}
-
-        <!-- Stage 4 Finale: Batuhan Erben + QR Code reveal over twilight glowing villa -->
-        <aside class="story-finale-card glass-card" id="story-finale-card" aria-label="Batuhan Erben QR kartvizit ve projelere geçiş">
-          <div style="display:flex;align-items:center;gap:1rem;">
-            <div class="story-qr-box">
-              <img
-                src="./qr/batuhancooks-qr.svg"
-                alt="batuhancooks QR kodu"
-                width="108"
-                height="108"
-              />
-            </div>
-            <div style="min-width:0;">
-              <div class="section-kicker section-kicker--warm" style="margin-bottom:0.25rem;">
-                ${ICONS.flame}
-                <span>05 / TESLİM</span>
-              </div>
-              <h2 style="font-size:1.38rem;letter-spacing:-0.03em;line-height:1.15;margin-bottom:0.2rem;">
-                ${PROFILE.fullName}
-              </h2>
-              <p style="font-size:0.82rem;color:var(--text-muted);">
-                ${PROFILE.brand} · ${PROFILE.location}
-              </p>
-            </div>
-          </div>
-          <div class="story-contact-pills">
-            <a class="story-contact-pill" href="https://wa.me/${PROFILE.whatsappNumber}" target="_blank" rel="noopener noreferrer">
-              ${ICONS.whatsapp}
-              <span>${PROFILE.phoneDisplay}</span>
-            </a>
-            <a class="story-contact-pill" href="mailto:${PROFILE.email}">
-              ${ICONS.mail}
-              <span>E-posta</span>
-            </a>
-            <a class="story-contact-pill" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">
-              ${ICONS.github}
-              <span>GitHub</span>
-            </a>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
-            <a href="#isler" class="btn btn-primary btn-sm" style="flex:1;">
-              <span>Projelerimi İncele</span>
-              <span class="icon">${ICONS.chevronDown}</span>
-            </a>
-            <a href="./qr/batuhancooks-qr.png" download="batuhancooks-qr.png" class="btn btn-secondary btn-sm">
-              <span class="icon">${ICONS.download}</span>
-              <span>QR PNG</span>
-            </a>
-          </div>
-        </aside>
-
-        <!-- Scroll guide at bottom-center on hero -->
-        <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
-          <span>Aşağı Kaydır · Hikâyeyi İnşa Et</span>
-          <span class="icon">${ICONS.chevronDown}</span>
-        </div>
-
-        <!-- Right-edge 5-dot phase rail -->
-        <nav class="story-rail" aria-label="İnşa aşamaları">
-          ${STORY_STAGES.map(
-            (st) => `
-            <button
-              type="button"
-              class="story-rail-dot${st.index === 0 ? ' is-active' : ''}"
-              data-story-jump="${st.progress}"
-              aria-label="${escapeHtml(st.label)}"
-            >
-              <span class="story-rail-label">${escapeHtml(st.label)}</span>
-            </button>
+    <section class="cinema-wrapper" id="cinema-wrapper" aria-label="Tuğladan Villaya Sinematik Scrollytelling">
+      <div class="cinema-sticky">
+        <div class="cinema-plates" aria-hidden="true">
+          ${CHAPTER_COPY.map(
+            (ch, idx) => `
+            <img
+              class="cinema-plate"
+              data-cinema-plate="${ch.index}"
+              src="${escapeHtml(ch.plate)}"
+              alt="${escapeHtml(ch.plateAlt)}"
+              loading="${idx <= 1 ? 'eager' : 'lazy'}"
+              decoding="async"
+              style="opacity:${idx === 0 ? 1 : 0};visibility:${idx === 0 ? 'visible' : 'hidden'};"
+            />
           `,
           ).join('')}
+        </div>
+
+        <div class="cinema-scrim" aria-hidden="true"></div>
+        <div class="cinema-glow" aria-hidden="true"></div>
+
+        <div class="cinema-safe-zone">
+          <!-- Overlay 0: Hero Identity Card opposite floating terracotta brick -->
+          <div class="cinema-overlay cinema-hero-card is-active" data-cinema-overlay="0">
+            <div class="hero-eyebrow">
+              <span class="icon">${ICONS.sparkles}</span>
+              <span>${PROFILE.fullName} · ${PROFILE.location}</span>
+            </div>
+            <h1 class="cinema-hero-title">Fikirleri kodla<br />pişiriyorum.</h1>
+            <p class="cinema-hero-subtitle">${CHAPTER_COPY[0].text}</p>
+            <div class="story-contact-pills">
+              <a class="story-contact-pill" href="https://wa.me/${PROFILE.whatsappNumber}" target="_blank" rel="noopener noreferrer">
+                ${ICONS.whatsapp}
+                <span>${PROFILE.phoneDisplay}</span>
+              </a>
+              <a class="story-contact-pill" href="mailto:${PROFILE.email}">
+                ${ICONS.mail}
+                <span>${PROFILE.email}</span>
+              </a>
+              <a class="story-contact-pill" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">
+                ${ICONS.github}
+                <span>batuhanerbenn03</span>
+              </a>
+            </div>
+            <div class="hero-actions" style="justify-content:flex-start;margin-top:0.25rem;">
+              <a href="#isler" class="btn btn-primary btn-sm">
+                <span>Projeleri İncele</span>
+                <span class="icon">${ICONS.arrowUpRight}</span>
+              </a>
+              <a href="#qr-card" class="btn btn-secondary btn-sm">
+                <span class="icon">${ICONS.qr}</span>
+                <span>QR Kartvizit</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Overlays 1–4: Mutually exclusive architectural phase cards -->
+          ${CHAPTER_COPY.slice(1, 5)
+            .map(
+              (ch) => `
+            <article class="cinema-overlay cinema-caption-card" data-cinema-overlay="${ch.index}">
+              <div class="section-kicker section-kicker--warm" style="margin-bottom:0.15rem;">
+                ${ICONS.layers}
+                <span>${escapeHtml(ch.kicker)}</span>
+              </div>
+              <h2 class="cinema-caption-title">${escapeHtml(ch.title)}</h2>
+              <p class="cinema-caption-text">${escapeHtml(ch.text)}</p>
+              <div class="cinema-caption-meta">
+                <span>KOT +${CINEMA_STAGES[ch.index].elevationM.toFixed(1)} m</span>
+                <span>·</span>
+                <span>Aşama 0${ch.index + 1} / 06</span>
+              </div>
+            </article>
+          `,
+            )
+            .join('')}
+
+          <!-- Overlay 5: Twilight Finale + QR Code Card opposite glowing villa -->
+          <aside class="cinema-overlay cinema-finale-card" data-cinema-overlay="5" aria-label="Batuhan Erben QR kartvizit ve projelere geçiş">
+            <div style="display:flex;align-items:center;gap:1rem;">
+              <div class="story-qr-box">
+                <img
+                  src="./qr/batuhancooks-qr.svg"
+                  alt="batuhancooks QR kodu"
+                  width="108"
+                  height="108"
+                />
+              </div>
+              <div style="min-width:0;">
+                <div class="section-kicker section-kicker--warm" style="margin-bottom:0.25rem;">
+                  ${ICONS.flame}
+                  <span>06 / TESLİM</span>
+                </div>
+                <h2 style="font-size:1.38rem;letter-spacing:-0.03em;line-height:1.15;margin-bottom:0.2rem;">
+                  ${PROFILE.fullName}
+                </h2>
+                <p style="font-size:0.82rem;color:var(--text-muted);">
+                  ${PROFILE.brand} · ${PROFILE.location}
+                </p>
+              </div>
+            </div>
+            <div class="story-contact-pills">
+              <a class="story-contact-pill" href="https://wa.me/${PROFILE.whatsappNumber}" target="_blank" rel="noopener noreferrer">
+                ${ICONS.whatsapp}
+                <span>${PROFILE.phoneDisplay}</span>
+              </a>
+              <a class="story-contact-pill" href="mailto:${PROFILE.email}">
+                ${ICONS.mail}
+                <span>E-posta</span>
+              </a>
+              <a class="story-contact-pill" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">
+                ${ICONS.github}
+                <span>GitHub</span>
+              </a>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+              <a href="#isler" class="btn btn-primary btn-sm" style="flex:1;">
+                <span>Projelerimi İncele</span>
+                <span class="icon">${ICONS.chevronDown}</span>
+              </a>
+              <a href="./qr/batuhancooks-qr.png" download="batuhancooks-qr.png" class="btn btn-secondary btn-sm">
+                <span class="icon">${ICONS.download}</span>
+                <span>QR PNG</span>
+              </a>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Dedicated Bottom Safe-Zone Timeline Bar -->
+        <nav class="cinema-timeline" aria-label="İnşa aşamaları">
+          <div class="cinema-steps">
+            ${CHAPTER_COPY.map(
+              (ch) => `
+              <button
+                type="button"
+                class="cinema-step-btn${ch.index === 0 ? ' is-active' : ''}"
+                data-cinema-jump="${ch.progress}"
+                aria-label="${escapeHtml(ch.kicker)}"
+              >
+                <span class="cinema-step-num">0${ch.index + 1}</span>
+                <span class="cinema-step-label">${escapeHtml(ch.shortLabel)}</span>
+              </button>
+            `,
+            ).join('')}
+          </div>
+          <div class="cinema-readout">
+            <span id="cinema-elevation">KOT +0.0 m</span>
+            <span class="cinema-readout-pill" id="cinema-pct">00%</span>
+          </div>
         </nav>
       </div>
     </section>
@@ -414,7 +451,7 @@ appEl.innerHTML = `
       <div class="container">
         <div class="section-header section-header--split">
           <div>
-            <div class="section-kicker">${ICONS.layers}<span>Seçili İşler · Kinetik Depth-Deck</span></div>
+            <div class="section-kicker">${ICONS.layers}<span>Seçili İşler</span></div>
             <h2 class="section-title" id="isler-title">Beş deneyim, tek sahne.</h2>
             <p class="section-subtitle">
               Her projeyi canlı önizlemede veya tek tıkla <strong>tam ekranda</strong> inceleyebilirsin.
@@ -685,13 +722,13 @@ appEl.innerHTML = `
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 `;
 
-const storyWrapperEl = document.getElementById('story-wrapper')!;
-const brickCanvasEl = document.getElementById('brick-canvas') as HTMLCanvasElement;
-const heroOverlayEl = document.getElementById('story-hero-overlay')!;
-const scrollCueEl = document.getElementById('scroll-cue')!;
-const finaleCardEl = document.getElementById('story-finale-card')!;
-const captionEls = Array.from(document.querySelectorAll<HTMLElement>('[data-story-caption]'));
-const railDotEls = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-story-jump]'));
+const cinemaWrapperEl = document.getElementById('cinema-wrapper')!;
+const plateEls = Array.from(document.querySelectorAll<HTMLElement>('[data-cinema-plate]'));
+const overlayEls = Array.from(document.querySelectorAll<HTMLElement>('[data-cinema-overlay]'));
+const stepBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cinema-jump]'));
+const elevationEl = document.getElementById('cinema-elevation')!;
+const pctEl = document.getElementById('cinema-pct')!;
+const scrollBeamEl = document.getElementById('scroll-beam');
 
 const audioPillEl = document.getElementById('audio-pill')!;
 const audioToggleBtn = document.getElementById('btn-audio-toggle')!;
@@ -727,69 +764,45 @@ function showToast(msg: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// 3D Brick-to-Villa Scrollytelling
+// 950svh Photorealistic Cinema Scrollytelling
 // ---------------------------------------------------------------------------
-function updateStoryOverlays(progress: number, stageIndex: number): void {
-  heroOverlayEl.classList.toggle('is-hidden', progress > 0.11);
-  scrollCueEl.classList.toggle('is-hidden', progress > 0.08);
-
-  captionEls.forEach((el) => {
-    const idx = Number(el.dataset.storyCaption ?? '-1');
-    const isAct =
-      (idx === 1 && progress >= 0.16 && progress < 0.38) ||
-      (idx === 2 && progress >= 0.38 && progress < 0.60) ||
-      (idx === 3 && progress >= 0.60 && progress < 0.82);
-    el.classList.toggle('is-active', isAct);
+const cinemaStage = new CinemaScrollStage(cinemaWrapperEl, plateEls, (snap) => {
+  overlayEls.forEach((el) => {
+    const idx = Number(el.dataset.cinemaOverlay ?? '-1');
+    el.classList.toggle('is-active', idx === snap.activeOverlayIndex);
   });
-
-  finaleCardEl.classList.toggle('is-active', progress >= 0.84);
-
-  railDotEls.forEach((dot, i) => {
-    dot.classList.toggle('is-active', i === stageIndex);
+  stepBtns.forEach((btn, i) => {
+    btn.classList.toggle('is-active', i === snap.activePlateIndex);
   });
-}
-
-const brickStage = new BrickVillaStage(brickCanvasEl, (progress, stageIndex) => {
-  updateStoryOverlays(progress, stageIndex);
+  elevationEl.textContent = `KOT +${snap.elevationM.toFixed(1)} m`;
+  pctEl.textContent = `${String(Math.round(snap.progress * 100)).padStart(2, '0')}%`;
 });
 
-function computeStoryProgress(): number {
-  const rect = storyWrapperEl.getBoundingClientRect();
-  const scrollable = Math.max(1, storyWrapperEl.offsetHeight - window.innerHeight);
-  return Math.max(0, Math.min(1, -rect.top / scrollable));
-}
-
-let storyRaf = 0;
-function onStoryScroll(): void {
-  if (storyRaf !== 0) return;
-  storyRaf = window.requestAnimationFrame(() => {
-    storyRaf = 0;
-    brickStage.setProgress(computeStoryProgress());
-  });
-}
-window.addEventListener('scroll', onStoryScroll, { passive: true });
-brickStage.setProgress(computeStoryProgress());
-
-// Pause 3D WebGL loop completely when scrolled past the scrollytelling section
-const storyVisibilityObserver = new IntersectionObserver(
-  (entries) => {
-    const visible = entries.some((e) => e.isIntersecting);
-    brickStage.setActive(visible);
-  },
-  { threshold: 0.01 },
-);
-storyVisibilityObserver.observe(storyWrapperEl);
-
-railDotEls.forEach((dot) => {
-  dot.addEventListener('click', () => {
-    const targetP = Number(dot.dataset.storyJump ?? '0');
-    const scrollable = Math.max(0, storyWrapperEl.offsetHeight - window.innerHeight);
-    window.scrollTo({ top: targetP * scrollable, behavior: 'smooth' });
+stepBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const targetP = Number(btn.dataset.cinemaJump ?? '0');
+    cinemaStage.jumpToProgress(targetP);
   });
 });
 
+// Top luminous scroll beam synced to total page height
+let beamRaf = 0;
+function updateScrollBeam(): void {
+  beamRaf = 0;
+  if (!scrollBeamEl) return;
+  const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const ratio = Math.max(0, Math.min(1, window.scrollY / max));
+  scrollBeamEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+}
+function onPageScroll(): void {
+  if (beamRaf !== 0) return;
+  beamRaf = window.requestAnimationFrame(updateScrollBeam);
+}
+window.addEventListener('scroll', onPageScroll, { passive: true });
+updateScrollBeam();
+
 // ---------------------------------------------------------------------------
-// Ambient Royalty-Free Audio Player
+// Royalty-Free Audio Player (Driving Ambition & Valley Sunset)
 // ---------------------------------------------------------------------------
 const audioPlayer = new AmbientAudioPlayer();
 const unsubscribeAudio = audioPlayer.onStateChange((state) => {
@@ -813,7 +826,7 @@ audioNextBtn.addEventListener('click', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Brief Builder & Preview Modal with True Fullscreen
+// Brief Builder & True Fullscreen Preview Modal
 // ---------------------------------------------------------------------------
 function updateBriefPreview(): void {
   const message = buildBriefMessage({
@@ -1023,7 +1036,6 @@ filterBarEl.addEventListener('click', (ev) => {
     b.setAttribute('aria-pressed', String(isAct));
   });
   deckListEl.innerHTML = renderProjects(next);
-  depthDeck?.refresh();
 });
 
 deckListEl.addEventListener('click', (ev) => {
@@ -1101,7 +1113,6 @@ copySiteBtn.addEventListener('click', () => {
   );
 });
 
-depthDeck = initDepthDeck({ beamSelector: '#scroll-beam', sceneSelector: '.deck-scene' });
 const stopSpotlight = initCursorSpotlight('.glass-card');
 updateBriefPreview();
 
@@ -1111,13 +1122,11 @@ const clockTimer = window.setInterval(() => {
 
 window.addEventListener('beforeunload', () => {
   window.clearInterval(clockTimer);
-  window.removeEventListener('scroll', onStoryScroll);
-  if (storyRaf !== 0) window.cancelAnimationFrame(storyRaf);
-  storyVisibilityObserver.disconnect();
+  window.removeEventListener('scroll', onPageScroll);
+  if (beamRaf !== 0) window.cancelAnimationFrame(beamRaf);
   unsubscribeAudio();
   audioPlayer.dispose();
-  brickStage.dispose();
+  cinemaStage.dispose();
   destroyIframe();
-  depthDeck?.dispose();
   stopSpotlight();
 });
