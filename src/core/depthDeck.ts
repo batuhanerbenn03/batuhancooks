@@ -28,7 +28,6 @@ function resetSceneVars(scene: HTMLElement): void {
     card.style.removeProperty('--deck-scale');
     card.style.removeProperty('--deck-y');
     card.style.removeProperty('--deck-opacity');
-    card.style.removeProperty('--deck-blur');
   }
 
   if (media) {
@@ -74,7 +73,6 @@ export function initDepthDeck(options?: DepthDeckOptions): DepthDeckController {
     let scale: number;
     let translateY: number;
     let opacity: number;
-    let blur: number;
 
     if (t <= 0) {
       // Entering phase: t goes from -1 -> 0
@@ -82,21 +80,18 @@ export function initDepthDeck(options?: DepthDeckOptions): DepthDeckController {
       scale = lerp(0.93, 1.0, p);
       translateY = lerp(28, 0, p);
       opacity = lerp(0.38, 1.0, p);
-      blur = lerp(2.0, 0, p);
     } else {
       // Exiting phase: t goes from 0 -> +1
       const p = t;
       scale = lerp(1.0, 0.95, p);
       translateY = lerp(0, -18, p);
       opacity = lerp(1.0, 0.65, p);
-      blur = lerp(0, 1.5, p);
     }
 
     if (card) {
       card.style.setProperty('--deck-scale', scale.toFixed(4));
       card.style.setProperty('--deck-y', `${translateY.toFixed(2)}px`);
       card.style.setProperty('--deck-opacity', opacity.toFixed(4));
-      card.style.setProperty('--deck-blur', `${blur.toFixed(2)}px`);
     }
 
     if (media) {
